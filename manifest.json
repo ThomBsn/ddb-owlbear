@@ -4,13 +4,13 @@
   "manifest_version": 1,
   "author": "Ta table",
   "description": "Pose un perso D&D Beyond sur la carte à partir de son lien : avatar, PV, CA, passifs et sauvegardes, avec synchro des PV.",
-  "icon": "icon.svg",
+  "icon": "/ddb-owlbear/icon.svg",
   "action": {
     "title": "D&D Beyond",
-    "icon": "icon.svg",
-    "popover": "index.html",
+    "icon": "/ddb-owlbear/icon.svg",
+    "popover": "/ddb-owlbear/index.html",
     "width": 380,
     "height": 600
   },
-  "background_url": "background.html"
+  "background_url": "/ddb-owlbear/background.html"
 }

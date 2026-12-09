@@ -33,6 +33,7 @@ Owlbear charge une extension depuis une adresse web : il faut héberger ce dossi
 ### 1. Héberger sur GitHub Pages
 
 1. Sur github.com : **New repository** → nom `ddb-owlbear` → *Public* → *Create*.
+   ⚠️ Owlbear lit les chemins de `manifest.json` à partir de la **racine du domaine**. Ils commencent donc par `/ddb-owlbear/`. Si tu choisis un autre nom de dépôt, remplace `ddb-owlbear` par ce nom dans les 4 chemins de `manifest.json`.
 2. **Add file → Upload files** : glisse **tous les fichiers de ce dossier** → *Commit*.
    (`worker.js` ne sert pas ici, mais il ne gêne pas.)
 3. **Settings → Pages** → *Source : Deploy from a branch* → branche `main`, dossier `/ (root)` → *Save*.
@@ -71,6 +72,8 @@ npx http-server --cors -c-1 -p 5173
 
 Puis ajoute `http://localhost:5173/manifest.json` dans Owlbear (profil → Extensions → +). Recharge la room après chaque modification.
 
+Attention : en local, les fichiers sont servis à la racine (`localhost:5173/index.html`) et non sous `/ddb-owlbear/`. Retire temporairement le préfixe `/ddb-owlbear` des chemins de `manifest.json` (sans le committer).
+
 ---
 
 ## Dépannage
@@ -81,7 +84,7 @@ Puis ajoute `http://localhost:5173/manifest.json` dans Owlbear (profil → Exten
 | « Le navigateur bloque l'accès direct… » | Configure le proxy (étape 3). |
 | « Impossible de joindre le proxy… » | L'adresse du proxy est fausse, ou le worker n'est pas déployé. Ouvre-la dans le navigateur pour vérifier. |
 | Le jeton a l'image par défaut | Avatar inaccessible sans proxy (voir étape 3), ou perso sans avatar. |
-| Icône ou menus absents après l'ajout | Vérifie que `manifest.json`, `icon.svg` et `background.html` s'ouvrent bien à l'adresse GitHub Pages. |
+| Icône vide, ou « Impossible de trouver l'adresse IP du serveur de pseudo.github.ioindex.html » | Les chemins de `manifest.json` doivent commencer par `/NOM-DU-DEPOT/` (voir étape 1). |
 
 **Sans proxy, en dernier recours :** dans le panneau, ouvre « Coller le JSON du perso ». Ouvre dans ton navigateur
 `https://character-service.dndbeyond.com/character/v5/character/ID_DU_PERSO` (l'ID, ce sont les chiffres du lien du perso), copie tout le texte et colle-le. Le jeton est créé, mais il ne se synchronisera pas.
