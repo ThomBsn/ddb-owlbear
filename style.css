@@ -26,6 +26,11 @@ button:disabled { opacity: .5; cursor: wait; }
 .msg.err { color: var(--danger); }
 .msg.ok { color: var(--ok); }
 details { margin-top: 8px; }
+details.settings > summary { list-style: none; display: flex; align-items: center; gap: 6px; }
+details.settings > summary::-webkit-details-marker { display: none; }
+details.settings > summary::before { content: "▸"; color: var(--muted); font-size: 11px; margin-top: 10px; }
+details.settings[open] > summary::before { content: "▾"; }
+details.settings > summary h2 { display: inline; margin: 10px 0 6px; }
 summary { cursor: pointer; color: var(--muted); font-size: 12px; }
 .card { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 10px; background: rgba(0,0,0,.18); margin-bottom: 6px; }
 .card img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--paper); flex: none; }

@@ -266,8 +266,8 @@ export async function fetchCharacterJson(id, proxyUrl) {
   if (networkError) {
     throw new Error(
       proxyUrl
-        ? "Impossible de joindre le proxy ni D&D Beyond. Vérifie l'adresse du proxy, ou colle le JSON du perso."
-        : "Le navigateur bloque l'accès direct à D&D Beyond. Configure le proxy (voir le README) ou colle le JSON du perso."
+        ? "Impossible de joindre le proxy ni D&D Beyond. Vérifie l'adresse du proxy dans les réglages."
+        : "Le navigateur bloque l'accès direct à D&D Beyond. Configure le proxy dans les réglages (voir le README)."
     );
   }
   throw new Error("Impossible de récupérer le perso.");

@@ -1,5 +1,5 @@
 import { OBR, META, addTokenToScene, loadCharacter, getDdbItems, refreshAll, getSettings, saveSettings, fmt } from "./common.js";
-import { computeCharacter, parseCharacterId } from "./ddb.js";
+import { parseCharacterId } from "./ddb.js";
 import { applyTheme } from "./theme.js";
 
 const $ = (id) => document.getElementById(id);
@@ -23,19 +23,8 @@ async function addFromLink() {
     msg(`${c.name} ajouté à la carte.`, "ok");
   } catch (e) {
     msg(e.message, "err");
-    if (/proxy|JSON/.test(e.message)) $("pasteBox").open = true;
-  }
-}
-
-async function addFromJson() {
-  try {
-    if (!(await OBR.scene.isReady())) throw new Error("Ouvre d'abord une scène.");
-    const c = computeCharacter(JSON.parse($("json").value));
-    await addTokenToScene(c);
-    $("json").value = "";
-    msg(`${c.name} ajouté à la carte. (Sans proxy, l'actualisation auto ne marchera pas pour ce perso.)`, "ok");
-  } catch (e) {
-    msg(e instanceof SyntaxError ? "Ce texte n'est pas du JSON valide." : e.message, "err");
+    // Problème de proxy : on déplie les réglages pour que le MJ le corrige
+    if (/proxy/i.test(e.message) && !$("gm").hidden) $("gm").open = true;
   }
 }
 
@@ -102,7 +91,6 @@ OBR.onReady(async () => {
   await applyTheme();
   $("add").onclick = () => withBusy($("add"), addFromLink);
   $("link").addEventListener("keydown", (e) => e.key === "Enter" && $("add").click());
-  $("addJson").onclick = () => withBusy($("addJson"), addFromJson);
   $("refreshAll").onclick = () => withBusy($("refreshAll"), async () => {
     const { ok, errors } = await refreshAll();
     errors.length ? msg(`${ok} perso(s) actualisé(s). Erreur : ${errors[0]}`, "err") : msg(`${ok} perso(s) actualisé(s).`, "ok");
@@ -112,6 +100,7 @@ OBR.onReady(async () => {
     $("gm").hidden = false;
     const s = await getSettings();
     $("proxy").value = s.proxyUrl;
+    if (!s.proxyUrl) $("gm").open = true; // premier lancement : le proxy reste à configurer
     $("autoSync").checked = s.autoSync;
     $("saveProxy").onclick = async () => { await saveSettings({ proxyUrl: $("proxy").value.trim() }); msg("Proxy enregistré.", "ok"); };
     $("autoSync").onchange = () => saveSettings({ autoSync: $("autoSync").checked });

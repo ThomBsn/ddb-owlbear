@@ -91,9 +91,6 @@ Attention : en local, les fichiers sont servis à la racine (`localhost:5173/ind
 | Le jeton a l'image par défaut | Avatar inaccessible sans proxy (voir étape 3), ou perso sans avatar. |
 | Icône vide, ou « Impossible de trouver l'adresse IP du serveur de pseudo.github.ioindex.html » | Les chemins de `manifest.json` doivent commencer par `/NOM-DU-DEPOT/` (voir étape 1). |
 
-**Sans proxy, en dernier recours :** dans le panneau, ouvre « Coller le JSON du perso ». Ouvre dans ton navigateur
-`https://character-service.dndbeyond.com/character/v5/character/ID_DU_PERSO` (l'ID, ce sont les chiffres du lien du perso), copie tout le texte et colle-le. Le jeton est créé, mais il ne se synchronisera pas.
-
 ---
 
 ## Limites à connaître
