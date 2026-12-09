@@ -1,8 +1,8 @@
 {
-  "name": "D&D Beyond → Carte",
-  "version": "1.0.0",
+  "name": "D&D Beyond Players",
+  "version": "1.5.0",
   "manifest_version": 1,
-  "author": "Ta table",
+  "author": "ThomBsn",
   "description": "Pose un perso D&D Beyond sur la carte à partir de son lien : avatar, PV, CA, passifs et sauvegardes, avec synchro des PV.",
   "icon": "/ddb-owlbear/icon.svg",
   "action": {
