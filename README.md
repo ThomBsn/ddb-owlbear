@@ -56,6 +56,8 @@ D&D Beyond n'autorise pas toujours les autres sites à lire ses fiches depuis le
 4. Copie l'adresse du worker (`https://ddb-proxy.TON-PSEUDO.workers.dev`). En l'ouvrant dans le navigateur, tu dois voir « Proxy D&D Beyond → Owlbear : OK ».
 5. Dans Owlbear : panneau **D&D Beyond** → *Réglages (MJ)* → colle l'adresse → **OK**.
 
+**Variante : relier le dépôt GitHub au lieu de coller le code.** Dans Cloudflare, *Create → Import a repository* → choisis ce dépôt. Le fichier `wrangler.jsonc` indique à Cloudflare d'exécuter `worker.js`, et chaque `git push` redéploie le proxy. Le nom du worker dans Cloudflare doit être identique au champ `name` de `wrangler.jsonc` (`ddb-owlbear`).
+
 Le réglage est stocké dans la room : les joueurs n'ont rien à configurer. Le proxy ne relaie que les fiches D&D Beyond et les avatars hébergés par D&D Beyond. Il refuse toute autre adresse.
 
 Le proxy sert aussi à afficher l'**avatar** du perso sur le jeton. Sans lui, le jeton utilise souvent l'image par défaut (`token.png`), car Owlbear exige des images qui autorisent l'accès depuis un autre site.
@@ -113,6 +115,6 @@ Attention : en local, les fichiers sont servis à la racine (`localhost:5173/ind
 | `common.js` | Code partagé : réglages, création et mise à jour des jetons |
 | `theme.js`, `style.css` | Apparence (suit le thème clair / sombre d'Owlbear) |
 | `token.png`, `icon.svg` | Jeton par défaut et icône |
-| `worker.js` | Proxy Cloudflare (étape 3), à déployer sur Cloudflare et non sur GitHub Pages |
+| `worker.js`, `wrangler.jsonc` | Proxy Cloudflare (étape 3) et sa config |
 
 Le SDK Owlbear est chargé depuis un CDN (`@owlbear-rodeo/sdk@3.1.0` via jsDelivr), d'où l'absence de `package.json`.
