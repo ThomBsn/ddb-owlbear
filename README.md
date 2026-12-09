@@ -15,6 +15,7 @@ Aucune installation de logiciel, aucune étape de build : ce sont des fichiers H
 | **Clic droit sur n'importe quel jeton** → *Lier à D&D Beyond* | Tu gardes ton propre visuel de jeton et tu y rattaches les stats. |
 | **Clic droit sur plusieurs jetons liés** → *Actualiser* | Recharge leurs stats d'un coup. |
 | **Synchro auto** (toutes les 30 s, sur le poste du MJ) | Les PV, la CA et les états suivent D&D Beyond. |
+| **Avec l'extension « Battle Board »** | Le jeton arrive avec ses PV, sa CA et sa vitesse déjà remplis. Ajoute-le au combat avec le clic droit de Battle Board (*Add to initiative*) : il garde ses stats. Un jeton déjà en combat est corrigé à la synchro suivante. |
 | **Avec l'extension « Stat Bubbles for D&D »** | La barre de PV et la CA s'affichent directement sur le jeton. |
 
 ---
@@ -97,7 +98,7 @@ Attention : en local, les fichiers sont servis à la racine (`localhost:5173/ind
 
 - **Pas d'API officielle.** L'extension lit l'adresse interne que D&D Beyond utilise pour ses propres fiches. Ça marche aujourd'hui, mais une mise à jour du site peut tout casser. Leurs conditions d'utilisation ne prévoient pas cet usage : à réserver à un usage perso entre amis, à tes risques.
 - **Stats recalculées.** D&D Beyond ne fournit pas les totaux, seulement les éléments de la fiche. L'extension recalcule PV, CA, sauvegardes, passifs, initiative et vitesse (armures, boucliers, Défense sans armure, objets harmonisés, maîtrises, expertise, Touche-à-tout…). C'est juste pour la grande majorité des persos. Si un chiffre diffère, utilise la **surcharge de CA ou de PV** dans D&D Beyond : l'extension la respecte.
-- **Synchro à sens unique** (D&D Beyond → carte). Si tu modifies les PV dans Stat Bubbles, la synchro suivante les écrase. Pour gérer les PV à la main sur la carte, décoche la synchro auto dans les réglages MJ.
+- **Synchro intelligente.** Une stat n'est recopiée vers Battle Board ou Stat Bubbles que quand elle **change sur D&D Beyond**. Des dégâts saisis dans Battle Board restent en place, jusqu'à ce que le joueur modifie ses PV sur D&D Beyond : c'est alors la valeur de D&D Beyond qui l'emporte. Pour tout gérer à la main sur la carte, décoche la synchro auto.
 - **La synchro tourne sur le poste du MJ.** Si le MJ n'a pas la room ouverte, rien ne se met à jour.
 
 ---

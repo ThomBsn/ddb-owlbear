@@ -24,8 +24,61 @@ export async function loadCharacter(id) {
   return computeCharacter(json);
 }
 
+// Format lu par l'extension « Battle Board » (Missing Link Dev). Leur format est figé (ADR-0002 de leur dépôt) :
+// si le jeton porte déjà cette fiche complète, Battle Board la reprend au lieu de ses valeurs par défaut.
+export const BATTLE_BOARD = "com.missing-link-dev.battle-board/metadata";
+const TRACKERS_SYNCED = `${ID}/trackers-synced`;
+
 function bubblesFor(c) {
   return { health: c.hp, "max health": c.maxHp, "temporary health": c.tempHp, "armor class": c.ac };
+}
+
+/** Fiche Battle Board complète pour un jeton qui n'en a pas encore. Le jeton n'entre pas en combat tout seul :
+ *  le MJ l'ajoute avec le clic droit de Battle Board (« Add to initiative »), qui conserve ces stats. */
+function battleBoardFor(c, name, visible) {
+  return {
+    name, visible, initiative: 0, active: false,
+    ac: c.ac, currentHP: c.hp, maxHP: c.maxHp, tempHP: c.tempHp,
+    movement: c.speed, attackRange: 60, elevation: 0,
+    playerCharacter: true, conditions: [],
+    movementColor: "#519e00", rangeColor: "#fe4c50", movementWeight: 12, rangeWeight: 12,
+    movementPattern: "dash", rangePattern: "dash", movementOpacity: 1, rangeOpacity: 1,
+    dmPreview: false, inInitiative: false,
+    groupId: null, groupName: null, groupStaged: false, concentrating: false,
+  };
+}
+
+// Champs de la fiche D&D Beyond → champs Battle Board et Stat Bubbles
+const SYNCED = [
+  { from: "hp", bb: "currentHP", bubbles: "health" },
+  { from: "maxHp", bb: "maxHP", bubbles: "max health" },
+  { from: "tempHp", bb: "tempHP", bubbles: "temporary health" },
+  { from: "ac", bb: "ac", bubbles: "armor class" },
+  { from: "speed", bb: "movement" },
+];
+
+/** Recopie dans Battle Board et Stat Bubbles les stats qui ont changé sur D&D Beyond depuis la dernière synchro.
+ *  Une valeur inchangée côté D&D Beyond n'est pas réécrite : des dégâts saisis dans Battle Board ne sont pas
+ *  écrasés toutes les 30 s, seulement quand le joueur modifie ses PV sur D&D Beyond. */
+function writeTrackers(item, c) {
+  // Première synchro de ce jeton (ou jeton ajouté à Battle Board avant cette version, avec ses 10 PV / CA 10
+  // par défaut) : on écrase tout avec la fiche. Ensuite, seulement ce qui change sur D&D Beyond.
+  const firstSync = item.metadata[TRACKERS_SYNCED] !== true;
+  const prev = item.metadata[META];
+  const changed = (key) => firstSync || !prev || prev[key] !== c[key];
+  item.metadata[TRACKERS_SYNCED] = true;
+
+  const bb = item.metadata[BATTLE_BOARD];
+  const bbFresh = !bb || typeof bb !== "object" || typeof bb.currentHP !== "number";
+  const nextBb = bbFresh ? battleBoardFor(c, item.text?.plainText || item.name || c.name, item.visible ?? true) : { ...bb };
+
+  const nextBubbles = { ...(item.metadata[BUBBLES] || {}) };
+  for (const f of SYNCED) {
+    if (!bbFresh && changed(f.from)) nextBb[f.bb] = c[f.from];
+    if (f.bubbles && (nextBubbles[f.bubbles] === undefined || changed(f.from))) nextBubbles[f.bubbles] = c[f.from];
+  }
+  item.metadata[BATTLE_BOARD] = nextBb;
+  item.metadata[BUBBLES] = nextBubbles;
 }
 
 function loadImageSize(url) {
@@ -74,7 +127,7 @@ export async function addTokenToScene(c) {
     .textItemType("LABEL")
     .layer("CHARACTER")
     .position(position)
-    .metadata({ [META]: c, [BUBBLES]: bubblesFor(c) })
+    .metadata({ [META]: c, [BUBBLES]: bubblesFor(c), [BATTLE_BOARD]: battleBoardFor(c, c.name, true), [TRACKERS_SYNCED]: true })
     .build();
   await OBR.scene.items.addItems([item]);
   await OBR.player.select([item.id]);
@@ -85,9 +138,8 @@ export async function addTokenToScene(c) {
 export async function applyToItems(itemIds, c) {
   await OBR.scene.items.updateItems(itemIds, (items) => {
     for (const it of items) {
-      const prevBubbles = it.metadata[BUBBLES] || {};
+      writeTrackers(it, c); // avant d'écraser META : compare avec la synchro précédente
       it.metadata[META] = c;
-      it.metadata[BUBBLES] = { ...prevBubbles, ...bubblesFor(c) };
     }
   });
 }
