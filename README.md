@@ -1,4 +1,4 @@
-# D&D Beyond → Carte (extension Owlbear Rodeo)
+# D&D Beyond Players (extension Owlbear Rodeo)
 
 Colle le lien D&D Beyond d'un perso : son jeton apparaît sur la carte Owlbear avec son avatar et ses stats (PV, CA, initiative, vitesse, caractéristiques, sauvegardes, passifs, DD des sorts, états). Les PV se mettent à jour tout seuls quand le joueur les change sur D&D Beyond.
 
@@ -47,7 +47,7 @@ Owlbear charge une extension depuis une adresse web : il faut héberger ce dossi
 
 1. Sur owlbear.rodeo : **profil → Extensions → +**.
 2. Colle l'adresse du `manifest.json` → *Add*.
-3. Dans ta room : menu des extensions → active **D&D Beyond → Carte**.
+3. Dans ta room : menu des extensions → active **D&D Beyond Players**.
 
 ### 3. Le proxy (probablement nécessaire)
 
