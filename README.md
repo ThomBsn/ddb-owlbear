@@ -1,0 +1,115 @@
+# D&D Beyond → Carte (extension Owlbear Rodeo)
+
+Colle le lien D&D Beyond d'un perso : son jeton apparaît sur la carte Owlbear avec son avatar et ses stats (PV, CA, initiative, vitesse, caractéristiques, sauvegardes, passifs, DD des sorts, états). Les PV se mettent à jour tout seuls quand le joueur les change sur D&D Beyond.
+
+Aucune installation de logiciel, aucune étape de build : ce sont des fichiers HTML/JS statiques à héberger n'importe où.
+
+---
+
+## Ce que ça fait
+
+| Où | Action |
+|---|---|
+| **Panneau « D&D Beyond »** (icône en haut à gauche dans Owlbear) | Colle le lien → **Ajouter**. Le jeton est posé au centre de l'écran, à la bonne taille (Petit, Moyen, Grand…). Le panneau liste les persos de la scène avec PV, CA, initiative et Perception passive. |
+| **Clic droit sur un jeton lié** → *Fiche D&D Beyond* | Fiche compacte directement dans le menu. |
+| **Clic droit sur n'importe quel jeton** → *Lier à D&D Beyond* | Tu gardes ton propre visuel de jeton et tu y rattaches les stats. |
+| **Clic droit sur plusieurs jetons liés** → *Actualiser* | Recharge leurs stats d'un coup. |
+| **Synchro auto** (toutes les 30 s, sur le poste du MJ) | Les PV, la CA et les états suivent D&D Beyond. |
+| **Avec l'extension « Stat Bubbles for D&D »** | La barre de PV et la CA s'affichent directement sur le jeton. |
+
+---
+
+## Prérequis côté joueurs
+
+Chaque joueur passe son perso en **Public** sur D&D Beyond :
+*Edit* → *Home* → *Character Privacy* → **Public**.
+
+---
+
+## Installation (≈ 10 min, une seule fois)
+
+Owlbear charge une extension depuis une adresse web : il faut héberger ce dossier. GitHub Pages est gratuit.
+
+### 1. Héberger sur GitHub Pages
+
+1. Sur github.com : **New repository** → nom `ddb-owlbear` → *Public* → *Create*.
+2. **Add file → Upload files** : glisse **tous les fichiers de ce dossier** → *Commit*.
+   (`worker.js` ne sert pas ici, mais il ne gêne pas.)
+3. **Settings → Pages** → *Source : Deploy from a branch* → branche `main`, dossier `/ (root)` → *Save*.
+4. Attends 1 à 2 minutes. Vérifie que cette adresse affiche bien du JSON :
+   `https://TON-PSEUDO.github.io/ddb-owlbear/manifest.json`
+
+### 2. L'ajouter dans Owlbear
+
+1. Sur owlbear.rodeo : **profil → Extensions → +**.
+2. Colle l'adresse du `manifest.json` → *Add*.
+3. Dans ta room : menu des extensions → active **D&D Beyond → Carte**.
+
+### 3. Le proxy (probablement nécessaire)
+
+D&D Beyond n'autorise pas toujours les autres sites à lire ses fiches depuis le navigateur. Si l'ajout affiche « Le navigateur bloque l'accès direct à D&D Beyond », crée ce relais gratuit :
+
+1. Compte gratuit sur **dash.cloudflare.com**.
+2. **Workers & Pages → Create → Create Worker** → nom `ddb-proxy` → *Deploy*.
+3. **Edit code** : efface tout, colle le contenu de `worker.js` → *Deploy*.
+4. Copie l'adresse du worker (`https://ddb-proxy.TON-PSEUDO.workers.dev`). En l'ouvrant dans le navigateur, tu dois voir « Proxy D&D Beyond → Owlbear : OK ».
+5. Dans Owlbear : panneau **D&D Beyond** → *Réglages (MJ)* → colle l'adresse → **OK**.
+
+Le réglage est stocké dans la room : les joueurs n'ont rien à configurer. Le proxy ne relaie que les fiches D&D Beyond et les avatars hébergés par D&D Beyond. Il refuse toute autre adresse.
+
+Le proxy sert aussi à afficher l'**avatar** du perso sur le jeton. Sans lui, le jeton utilise souvent l'image par défaut (`token.png`), car Owlbear exige des images qui autorisent l'accès depuis un autre site.
+
+---
+
+## Tester en local (optionnel, pour modifier le code)
+
+Owlbear accepte une extension servie depuis `localhost`, à condition que le serveur autorise le CORS :
+
+```sh
+npx http-server --cors -c-1 -p 5173
+```
+
+Puis ajoute `http://localhost:5173/manifest.json` dans Owlbear (profil → Extensions → +). Recharge la room après chaque modification.
+
+---
+
+## Dépannage
+
+| Symptôme | Cause / solution |
+|---|---|
+| « Perso introuvable ou privé » | Le perso n'est pas en **Public** sur D&D Beyond, ou le lien est faux. |
+| « Le navigateur bloque l'accès direct… » | Configure le proxy (étape 3). |
+| « Impossible de joindre le proxy… » | L'adresse du proxy est fausse, ou le worker n'est pas déployé. Ouvre-la dans le navigateur pour vérifier. |
+| Le jeton a l'image par défaut | Avatar inaccessible sans proxy (voir étape 3), ou perso sans avatar. |
+| Icône ou menus absents après l'ajout | Vérifie que `manifest.json`, `icon.svg` et `background.html` s'ouvrent bien à l'adresse GitHub Pages. |
+
+**Sans proxy, en dernier recours :** dans le panneau, ouvre « Coller le JSON du perso ». Ouvre dans ton navigateur
+`https://character-service.dndbeyond.com/character/v5/character/ID_DU_PERSO` (l'ID, ce sont les chiffres du lien du perso), copie tout le texte et colle-le. Le jeton est créé, mais il ne se synchronisera pas.
+
+---
+
+## Limites à connaître
+
+- **Pas d'API officielle.** L'extension lit l'adresse interne que D&D Beyond utilise pour ses propres fiches. Ça marche aujourd'hui, mais une mise à jour du site peut tout casser. Leurs conditions d'utilisation ne prévoient pas cet usage : à réserver à un usage perso entre amis, à tes risques.
+- **Stats recalculées.** D&D Beyond ne fournit pas les totaux, seulement les éléments de la fiche. L'extension recalcule PV, CA, sauvegardes, passifs, initiative et vitesse (armures, boucliers, Défense sans armure, objets harmonisés, maîtrises, expertise, Touche-à-tout…). C'est juste pour la grande majorité des persos. Si un chiffre diffère, utilise la **surcharge de CA ou de PV** dans D&D Beyond : l'extension la respecte.
+- **Synchro à sens unique** (D&D Beyond → carte). Si tu modifies les PV dans Stat Bubbles, la synchro suivante les écrase. Pour gérer les PV à la main sur la carte, décoche la synchro auto dans les réglages MJ.
+- **La synchro tourne sur le poste du MJ.** Si le MJ n'a pas la room ouverte, rien ne se met à jour.
+
+---
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `manifest.json` | Déclaration de l'extension pour Owlbear |
+| `index.html`, `panel.js` | Panneau principal (ajout, liste, réglages MJ) |
+| `background.html`, `background.js` | Menus clic droit et synchro auto (tourne en arrière-plan) |
+| `sheet.html`, `sheet.js` | Fiche compacte dans le menu clic droit |
+| `link.html` | « Lier à D&D Beyond » pour un jeton existant |
+| `ddb.js` | Lecture de la fiche D&D Beyond et calcul des stats |
+| `common.js` | Code partagé : réglages, création et mise à jour des jetons |
+| `theme.js`, `style.css` | Apparence (suit le thème clair / sombre d'Owlbear) |
+| `token.png`, `icon.svg` | Jeton par défaut et icône |
+| `worker.js` | Proxy Cloudflare (étape 3), à déployer sur Cloudflare et non sur GitHub Pages |
+
+Le SDK Owlbear est chargé depuis un CDN (`@owlbear-rodeo/sdk@3.1.0` via jsDelivr), d'où l'absence de `package.json`.

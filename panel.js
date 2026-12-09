@@ -1,0 +1,124 @@
+import { OBR, META, addTokenToScene, loadCharacter, getDdbItems, refreshAll, getSettings, saveSettings, fmt } from "./common.js";
+import { computeCharacter, parseCharacterId } from "./ddb.js";
+import { applyTheme } from "./theme.js";
+
+const $ = (id) => document.getElementById(id);
+const msg = (text, kind = "") => { $("msg").textContent = text; $("msg").className = `msg ${kind}`; };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+async function withBusy(btn, fn) {
+  btn.disabled = true;
+  try { await fn(); } finally { btn.disabled = false; }
+}
+
+async function addFromLink() {
+  const id = parseCharacterId($("link").value);
+  if (!id) return msg("Colle un lien du type dndbeyond.com/characters/123456789", "err");
+  msg("Récupération du perso…");
+  try {
+    if (!(await OBR.scene.isReady())) throw new Error("Ouvre d'abord une scène.");
+    const c = await loadCharacter(id);
+    await addTokenToScene(c);
+    $("link").value = "";
+    msg(`${c.name} ajouté à la carte.`, "ok");
+  } catch (e) {
+    msg(e.message, "err");
+    if (/proxy|JSON/.test(e.message)) $("pasteBox").open = true;
+  }
+}
+
+async function addFromJson() {
+  try {
+    if (!(await OBR.scene.isReady())) throw new Error("Ouvre d'abord une scène.");
+    const c = computeCharacter(JSON.parse($("json").value));
+    await addTokenToScene(c);
+    $("json").value = "";
+    msg(`${c.name} ajouté à la carte. (Sans proxy, l'actualisation auto ne marchera pas pour ce perso.)`, "ok");
+  } catch (e) {
+    msg(e instanceof SyntaxError ? "Ce texte n'est pas du JSON valide." : e.message, "err");
+  }
+}
+
+function card(c, itemIds) {
+  const low = c.maxHp && c.hp / c.maxHp <= 0.25;
+  const cond = c.conditions?.length ? c.conditions.map((x) => `<span class="pill cond">${esc(x)}</span>`).join("") : "";
+  const age = Math.round((Date.now() - c.updatedAt) / 60000);
+  return `
+    <div class="card">
+      <img src="${esc(c.avatar || "./token.png")}" alt="" />
+      <div class="main">
+        <div class="name">${esc(c.name)}</div>
+        <div class="sub">${esc(c.race)} · ${esc(c.classText)}</div>
+        <div class="pills">
+          <span class="pill hp ${low ? "low" : ""}">PV ${c.hp}/${c.maxHp}${c.tempHp ? ` +${c.tempHp}` : ""}</span>
+          <span class="pill ac">CA ${c.ac}</span>
+          <span class="pill">Init ${fmt(c.initiative)}</span>
+          <span class="pill">Perc. passive ${c.passive.perception}</span>
+          ${cond}
+        </div>
+        <div class="sub" title="Dernière synchro">${age < 1 ? "à jour" : `synchro il y a ${age} min`}</div>
+      </div>
+      <div style="display:flex;flex-direction:column">
+        <button class="icon" data-act="focus" data-ids="${itemIds.join(",")}" title="Centrer sur le jeton">⌖</button>
+        <button class="icon" data-act="refresh" data-ids="${itemIds.join(",")}" title="Actualiser">↻</button>
+        <button class="icon" data-act="open" data-url="${esc(c.url)}" title="Ouvrir sur D&D Beyond">↗</button>
+      </div>
+    </div>`;
+}
+
+async function renderList() {
+  if (!(await OBR.scene.isReady())) { $("list").innerHTML = `<div class="empty">Aucune scène ouverte.</div>`; return; }
+  const items = await getDdbItems();
+  const byChar = new Map();
+  for (const it of items) {
+    const c = it.metadata[META];
+    if (!byChar.has(c.id)) byChar.set(c.id, { c, ids: [] });
+    byChar.get(c.id).ids.push(it.id);
+  }
+  $("list").innerHTML = byChar.size
+    ? [...byChar.values()].sort((a, b) => a.c.name.localeCompare(b.c.name)).map(({ c, ids }) => card(c, ids)).join("")
+    : `<div class="empty">Aucun perso D&amp;D Beyond sur cette scène.</div>`;
+}
+
+$("list").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const ids = btn.dataset.ids?.split(",");
+  if (btn.dataset.act === "open") window.open(btn.dataset.url, "_blank");
+  if (btn.dataset.act === "focus") {
+    const bounds = await OBR.scene.items.getItemBounds(ids);
+    await OBR.viewport.animateToBounds(bounds);
+    await OBR.player.select(ids);
+  }
+  if (btn.dataset.act === "refresh") {
+    await withBusy(btn, async () => {
+      const { errors } = await refreshAll(ids);
+      errors.length ? msg(errors[0], "err") : msg("Perso actualisé.", "ok");
+    });
+  }
+});
+
+OBR.onReady(async () => {
+  await applyTheme();
+  $("add").onclick = () => withBusy($("add"), addFromLink);
+  $("link").addEventListener("keydown", (e) => e.key === "Enter" && $("add").click());
+  $("addJson").onclick = () => withBusy($("addJson"), addFromJson);
+  $("refreshAll").onclick = () => withBusy($("refreshAll"), async () => {
+    const { ok, errors } = await refreshAll();
+    errors.length ? msg(`${ok} perso(s) actualisé(s). Erreur : ${errors[0]}`, "err") : msg(`${ok} perso(s) actualisé(s).`, "ok");
+  });
+
+  if ((await OBR.player.getRole()) === "GM") {
+    $("gm").hidden = false;
+    const s = await getSettings();
+    $("proxy").value = s.proxyUrl;
+    $("autoSync").checked = s.autoSync;
+    $("saveProxy").onclick = async () => { await saveSettings({ proxyUrl: $("proxy").value.trim() }); msg("Proxy enregistré.", "ok"); };
+    $("autoSync").onchange = () => saveSettings({ autoSync: $("autoSync").checked });
+  }
+
+  await renderList();
+  OBR.scene.items.onChange(renderList);
+  OBR.scene.onReadyChange(renderList);
+  setInterval(renderList, 60000); // rafraîchit le « il y a X min »
+});

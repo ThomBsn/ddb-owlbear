@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>D&amp;D Beyond → Carte</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <h1>D&amp;D Beyond → Carte</h1>
+
+  <div class="row">
+    <input id="link" type="text" placeholder="Lien du perso D&D Beyond" autocomplete="off" />
+    <button id="add">Ajouter</button>
+  </div>
+  <div class="hint">Le perso doit être en confidentialité « Public » sur D&amp;D Beyond. Le jeton apparaît au centre de ton écran.</div>
+  <details id="pasteBox">
+    <summary>Ça ne marche pas ? Coller le JSON du perso</summary>
+    <div class="hint">Ouvre <code>character-service.dndbeyond.com/character/v5/character/<i>ID</i></code> dans ton navigateur, copie tout et colle-le ici.</div>
+    <textarea id="json" placeholder='{"success":true,"data":{...}}'></textarea>
+    <button id="addJson" class="ghost">Ajouter depuis le JSON</button>
+  </details>
+  <div id="msg" class="msg"></div>
+
+  <h2 class="row" style="justify-content:space-between">
+    <span>Sur cette scène</span>
+    <button id="refreshAll" class="icon" title="Tout actualiser depuis D&D Beyond">↻</button>
+  </h2>
+  <div id="list"></div>
+
+  <div id="gm" hidden>
+    <h2>Réglages (MJ)</h2>
+    <label>Adresse du proxy</label>
+    <div class="row" style="margin-top:4px">
+      <input id="proxy" type="text" placeholder="https://ddb-proxy.ton-pseudo.workers.dev" />
+      <button id="saveProxy" class="ghost">OK</button>
+    </div>
+    <div class="hint">Nécessaire si le navigateur bloque D&amp;D Beyond. Voir le README pour le créer en 2 minutes (gratuit).</div>
+    <label class="check"><input id="autoSync" type="checkbox" /> Synchroniser les PV automatiquement (toutes les 30 s)</label>
+    <div class="hint">Les joueurs gèrent leurs PV sur D&amp;D Beyond, la carte suit.</div>
+  </div>
+
+  <script type="module" src="./panel.js"></script>
+</body>
+</html>
