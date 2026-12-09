@@ -115,6 +115,10 @@ OBR.onReady(async () => {
     $("autoSync").checked = s.autoSync;
     $("saveProxy").onclick = async () => { await saveSettings({ proxyUrl: $("proxy").value.trim() }); msg("Proxy enregistré.", "ok"); };
     $("autoSync").onchange = () => saveSettings({ autoSync: $("autoSync").checked });
+    $("autoLight").checked = s.autoLight;
+    $("autoLight").onchange = () => saveSettings({ autoLight: $("autoLight").checked });
+    $("roundTokens").checked = s.roundTokens;
+    $("roundTokens").onchange = () => saveSettings({ roundTokens: $("roundTokens").checked });
   }
 
   await renderList();
