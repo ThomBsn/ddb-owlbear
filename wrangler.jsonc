@@ -1,0 +1,7 @@
+// Config Cloudflare du proxy : le worker exécute worker.js.
+// "name" doit être identique au nom du worker dans le tableau de bord Cloudflare.
+{
+  "name": "ddb-owlbear",
+  "main": "worker.js",
+  "compatibility_date": "2026-01-01"
+}
