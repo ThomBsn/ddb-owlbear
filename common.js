@@ -32,19 +32,18 @@ const TRACKERS_SYNCED = `${ID}/trackers-synced`;
 // Format lu par l'extension officielle « Dynamic Fog » : une lumière attachée au jeton (rayon en unités de scène).
 export const FOG_LIGHT = "rodeo.owlbear.dynamic-fog/light";
 const LIGHT_SET = `${ID}/light-set`;
-const DEFAULT_SIGHT_FT = 30; // sans vision dans le noir : même rayon que la lumière par défaut de Dynamic Fog
 
-/** Lumière Dynamic Fog dont le rayon correspond à la vision dans le noir du perso (ou null si désactivé). */
+/** Lumière Dynamic Fog dont le rayon correspond à la vision dans le noir du perso.
+ *  null si l'option est désactivée ou si le perso n'a pas de vision dans le noir. */
 async function lightFor(c) {
   const { autoLight } = await getSettings();
-  if (!autoLight) return null;
+  if (!autoLight || !(c.darkvision > 0)) return null;
   const [dpi, scale] = await Promise.all([OBR.scene.grid.getDpi(), OBR.scene.grid.getScale()]);
   const { multiplier, unit } = scale.parsed || {};
   // Taille d'une case en pieds : 5 ft par défaut, 1,5 m = 5 ft pour les grilles en mètres
   const feetPerCell = multiplier > 0 ? (/^m$/i.test(unit) ? multiplier / 0.3 : multiplier) : 5;
-  const feet = c.darkvision > 0 ? c.darkvision : DEFAULT_SIGHT_FT;
-  // sourceRadius et falloff : mêmes valeurs que le menu « Add Light » de Dynamic Fog
-  return { attenuationRadius: (feet / feetPerCell) * dpi, sourceRadius: 25, falloff: 0.2 };
+  // falloff 1.5 = « Edge : Soft » (bord flou) dans le menu de Dynamic Fog ; 0.2 serait « Hard » (cercle net)
+  return { attenuationRadius: (c.darkvision / feetPerCell) * dpi, sourceRadius: 25, falloff: 1.5 };
 }
 
 function bubblesFor(c) {
