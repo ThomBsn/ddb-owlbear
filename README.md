@@ -17,7 +17,7 @@ Aucune installation de logiciel, aucune étape de build : ce sont des fichiers H
 | **Synchro auto** (toutes les 30 s, sur le poste du MJ) | Les PV, la CA et les états suivent D&D Beyond. |
 | **Avec l'extension « Battle Board »** | Le jeton arrive avec ses PV, sa CA et sa vitesse déjà remplis. Ajoute-le au combat avec le clic droit de Battle Board (*Add to initiative*) : il garde ses stats. Un jeton déjà en combat est corrigé à la synchro suivante. |
 | **Avec l'extension « Dynamic Fog »** (officielle) | Le jeton reçoit une lumière à bord flou (*Edge : Soft*) dont le rayon est sa vision dans le noir. Un perso sans vision dans le noir n'en reçoit pas. Posée une seule fois : si tu la modifies ou la retires, l'extension n'y retouche plus. Désactivable dans les réglages MJ. |
-| **Avec l'extension « Condition Markers »** | Les états de la fiche D&D Beyond (Empoisonné, À terre, Épuisement…) apparaissent en marqueurs sur le jeton, et disparaissent quand le joueur les retire. Les marqueurs que tu poses à la main ne sont jamais retirés. |
+| **Attachments d'états** (bibliothèque d'Owlbear) | Les états de la fiche D&D Beyond (Empoisonné, À terre…) sont posés sur le jeton avec les attachments d'Owlbear, et retirés quand le joueur les enlève. Une seule configuration : *Réglages (MJ)* → *Attachments d'états* → **Choisir…**, puis sélectionne tous les attachments d'états. Les attachments que tu poses à la main ne sont jamais retirés. |
 | **Jetons ronds** (avec le proxy) | L'avatar est découpé en disque avec un liseré. Désactivable dans les réglages MJ si le jeton apparaît vide. Ne s'applique qu'aux nouveaux jetons. |
 | **Avec l'extension « Stat Bubbles for D&D »** | La barre de PV et la CA s'affichent directement sur le jeton. |
 

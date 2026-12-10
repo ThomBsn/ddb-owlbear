@@ -165,7 +165,7 @@ export async function addTokenToScene(c) {
     .build();
   await OBR.scene.items.addItems([item]);
   await OBR.player.select([item.id]);
-  syncConditionMarkers([item.id], c).catch(() => {}); // sans attendre : jusqu'à 3 s si l'extension est absente
+  await syncConditionMarkers([item.id], c).catch(() => {});
   return item;
 }
 
@@ -180,63 +180,109 @@ export async function applyToItems(itemIds, c) {
   });
   try {
     await syncConditionMarkers(itemIds, c);
-  } catch { /* les PV sont à jour ; les marqueurs seront retentés à la prochaine synchro */ }
+  } catch { /* les PV sont à jour ; les états seront retentés à la prochaine synchro */ }
 }
 
-// --- Marqueurs d'états via l'extension « Condition Markers » (Keegan / Seamus Finlayson) -----------------
-// Elle expose une API par messages locaux : on lui demande d'ajouter / retirer un marqueur sur un jeton,
-// elle se charge de l'icône et de la placer autour du jeton.
-const CM_REQUEST = "keegan.dev.condition-markers/api.request";
-const CM_RESPONSE = "keegan.dev.condition-markers/api.response";
-const CM_TIMEOUT_MS = 3000;
-// Marqueurs posés par cette extension, mémorisés sur le jeton : on ne retire jamais un marqueur posé à la main.
-const MANAGED_MARKERS = `${ID}/condition-markers`;
+// --- Attachments d'états (bibliothèque intégrée d'Owlbear) ----------------------------------------------
+// Le SDK ne permet pas de lister la bibliothèque : le MJ choisit une fois les attachments d'états dans le
+// sélecteur d'Owlbear (chooseConditionAttachments), on les reconnaît par leur nom et on les mémorise dans la room.
+// Ensuite, à chaque synchro, on pose / retire nous-mêmes ces attachments sur les jetons.
+export const CONDITION_ASSETS = `${ID}/condition-assets`;
+const CONDITION_TAG = `${ID}/condition`; // marque les attachments posés par l'extension (jamais ceux posés à la main)
 
-/** Envoie une requête à Condition Markers et attend sa réponse (null si l'extension ne répond pas). */
-function conditionMarkersRequest(action, tokenId, condition) {
-  return new Promise((resolve) => {
-    let off = () => {};
-    const timer = setTimeout(() => { off(); resolve(null); }, CM_TIMEOUT_MS);
-    off = OBR.broadcast.onMessage(CM_RESPONSE, (e) => {
-      const m = e.data;
-      if (m?.action !== action || m.data?.tokenId !== tokenId || m.data?.condition !== condition) return;
-      clearTimeout(timer);
-      off();
-      resolve(m);
-    });
-    OBR.broadcast.sendMessage(CM_REQUEST, { action, data: { tokenId, condition } }, { destination: "LOCAL" });
-  });
-}
+// Noms reconnus pour chaque état, en anglais et en français, sans accents ni casse
+export const CONDITION_NAMES = {
+  Blinded: ["blinded", "blind", "aveugle"],
+  Charmed: ["charmed", "charme"],
+  Deafened: ["deafened", "deaf", "assourdi", "sourd"],
+  Exhausted: ["exhausted", "exhaustion", "epuise", "epuisement"],
+  Frightened: ["frightened", "afraid", "fear", "effraye", "terrorise"],
+  Grappled: ["grappled", "agrippe", "empoigne"],
+  Incapacitated: ["incapacitated", "neutralise", "hors de combat"],
+  Invisible: ["invisible"],
+  Paralyzed: ["paralyzed", "paralysed", "paralyse"],
+  Petrified: ["petrified", "petrifie"],
+  Poisoned: ["poisoned", "empoisonne"],
+  Prone: ["prone", "a terre"],
+  Restrained: ["restrained", "entrave"],
+  Stunned: ["stunned", "etourdi"],
+  Unconscious: ["unconscious", "inconscient"],
+};
+const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-/** Aligne les marqueurs d'états des jetons sur les états de la fiche D&D Beyond. */
-async function syncConditionMarkers(itemIds, c) {
-  const wanted = c.conditionKeys || [];
-  const items = await OBR.scene.items.getItems(itemIds);
-  const managedAfter = new Map();
-  for (const it of items) {
-    const managed = new Set(it.metadata[MANAGED_MARKERS] || []);
-    const toAdd = wanted.filter((k) => !managed.has(k));
-    const toRemove = [...managed].filter((k) => !wanted.includes(k));
-    if (!toAdd.length && !toRemove.length) continue;
-    let unreachable = false;
-    // Une requête à la fois : Condition Markers replace tous les marqueurs du jeton après chaque ajout
-    for (const k of toAdd) {
-      const res = await conditionMarkersRequest("addCondition", it.id, k);
-      if (!res) { unreachable = true; break; } // extension absente : on réessaiera à la prochaine synchro
-      // « déjà présent » : posé à la main, on le prend en charge pour le retirer quand l'état disparaît
-      if (res.success || /already exists/i.test(res.message || "")) managed.add(k);
-    }
-    for (const k of unreachable ? [] : toRemove) {
-      const res = await conditionMarkersRequest("removeCondition", it.id, k);
-      if (!res) break;
-      managed.delete(k); // retiré, ou déjà supprimé à la main
-    }
-    managedAfter.set(it.id, [...managed]);
+/** Reconnaît l'état correspondant au nom d'une image (ou null). « Incapacitated » est testé avant « Paralyzed »,
+ *  etc. : on garde le premier état dont un des noms apparaît comme mot dans le nom de l'image. */
+export function conditionForName(name) {
+  const n = ` ${norm(name).replace(/[^a-z]+/g, " ")} `;
+  for (const [key, names] of Object.entries(CONDITION_NAMES)) {
+    if (names.some((x) => n.includes(` ${x} `))) return key;
   }
-  if (!managedAfter.size) return;
-  await OBR.scene.items.updateItems([...managedAfter.keys()], (list) => {
-    for (const it of list) it.metadata[MANAGED_MARKERS] = managedAfter.get(it.id);
-  });
+  return null;
+}
+
+/** Ouvre le sélecteur d'Owlbear sur les attachments ; mémorise ceux qui correspondent à un état.
+ *  Renvoie { matched: [clés], ignored: [noms non reconnus] }. */
+export async function chooseConditionAttachments() {
+  const picked = await OBR.assets.downloadImages(true, "", "ATTACHMENT");
+  const current = (await OBR.room.getMetadata())[CONDITION_ASSETS] || {};
+  const next = { ...current };
+  const matched = [];
+  const ignored = [];
+  for (const a of picked || []) {
+    const key = conditionForName(a.name);
+    if (!key) { ignored.push(a.name); continue; }
+    next[key] = { name: a.name, image: a.image, grid: a.grid, scale: a.scale, rotation: a.rotation };
+    matched.push(key);
+  }
+  if (matched.length) await OBR.room.setMetadata({ [CONDITION_ASSETS]: next });
+  return { matched, ignored, total: Object.keys(next).length };
+}
+
+/** Taille d'une image posée, en cases de grille. */
+const cellsOf = (img) => (img.image.width / img.grid.dpi) * Math.abs(img.scale?.x ?? 1);
+
+/** Aligne les attachments d'états des jetons sur les états de la fiche D&D Beyond. */
+async function syncConditionMarkers(itemIds, c) {
+  const assets = (await OBR.room.getMetadata())[CONDITION_ASSETS] || {};
+  const wanted = (c.conditionKeys || []).filter((k) => assets[k]);
+  const tokens = await OBR.scene.items.getItems(itemIds);
+  const ours = await OBR.scene.items.getItems((it) => it.attachedTo && itemIds.includes(it.attachedTo) && it.metadata[CONDITION_TAG]);
+
+  const toDelete = [];
+  const toAdd = [];
+  for (const token of tokens) {
+    const mine = ours.filter((a) => a.attachedTo === token.id);
+    const present = new Set();
+    for (const a of mine) {
+      const key = a.metadata[CONDITION_TAG].key;
+      if (!wanted.includes(key) || present.has(key)) toDelete.push(a.id); // état disparu, ou doublon
+      else present.add(key);
+    }
+    for (const key of wanted) {
+      if (present.has(key)) continue;
+      const asset = assets[key];
+      // Même proportion par rapport au jeton que si l'attachment était posé sur un jeton d'une case
+      const ratio = token.image && token.grid ? cellsOf(token) : 1;
+      const s = ratio * (asset.scale?.x ?? 1);
+      toAdd.push(
+        buildImage(asset.image, asset.grid)
+          .name(asset.name)
+          .layer("ATTACHMENT")
+          .attachedTo(token.id)
+          .position(token.position)
+          .rotation(token.rotation || 0)
+          .scale({ x: s, y: s })
+          .visible(token.visible)
+          .locked(true)
+          .disableHit(true) // le clic passe au jeton
+          .disableAttachmentBehavior(["COPY"]) // copier le jeton ne copie pas ses états
+          .metadata({ [CONDITION_TAG]: { key } })
+          .build()
+      );
+    }
+  }
+  if (toDelete.length) await OBR.scene.items.deleteItems(toDelete);
+  if (toAdd.length) await OBR.scene.items.addItems(toAdd);
 }
 
 export async function getDdbItems() {

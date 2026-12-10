@@ -1,4 +1,5 @@
-import { OBR, META, addTokenToScene, loadCharacter, getDdbItems, refreshAll, getSettings, saveSettings, fmt } from "./common.js";
+import { OBR, META, addTokenToScene, loadCharacter, getDdbItems, refreshAll, getSettings, saveSettings, fmt,
+  CONDITION_ASSETS, CONDITION_NAMES, chooseConditionAttachments } from "./common.js";
 import { parseCharacterId } from "./ddb.js";
 import { applyTheme } from "./theme.js";
 
@@ -108,6 +109,23 @@ OBR.onReady(async () => {
     $("autoLight").onchange = () => saveSettings({ autoLight: $("autoLight").checked });
     $("roundTokens").checked = s.roundTokens;
     $("roundTokens").onchange = () => saveSettings({ roundTokens: $("roundTokens").checked });
+    const total = Object.keys(CONDITION_NAMES).length;
+    const showConds = (meta) => {
+      const n = Object.keys(meta[CONDITION_ASSETS] || {}).length;
+      $("condStatus").textContent = n ? `${n}/${total} états configurés` : "Aucun état configuré";
+    };
+    showConds(await OBR.room.getMetadata());
+    OBR.room.onMetadataChange(showConds);
+    $("chooseConds").onclick = () => withBusy($("chooseConds"), async () => {
+      const { matched, ignored, total: n } = await chooseConditionAttachments();
+      if (!matched.length && !ignored.length) return; // sélecteur fermé sans choix
+      const missing = Object.keys(CONDITION_NAMES).length - n;
+      let text = `${matched.length} état(s) reconnu(s).`;
+      if (ignored.length) text += ` Ignoré(s) : ${ignored.join(", ")}.`;
+      if (missing > 0) text += ` Il en manque ${missing}.`;
+      msg(text, matched.length ? "ok" : "err");
+      if (matched.length) await refreshAll(); // pose tout de suite les états actuels
+    });
   }
 
   await renderList();

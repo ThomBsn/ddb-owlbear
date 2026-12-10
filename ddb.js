@@ -17,7 +17,7 @@ const CONDITIONS_FR = {
   11: "Empoisonné", 12: "À terre", 13: "Entravé", 14: "Étourdi", 15: "Inconscient",
 };
 
-// États D&D Beyond (id) → noms des marqueurs de l'extension « Condition Markers »
+// États D&D Beyond (id) → clé d'état utilisée pour les attachments (voir CONDITION_NAMES dans common.js)
 const CONDITIONS_EN = {
   1: "Blinded", 2: "Charmed", 3: "Deafened", 4: "Exhausted", 5: "Frightened",
   6: "Grappled", 7: "Incapacitated", 8: "Invisible", 9: "Paralyzed", 10: "Petrified",
@@ -164,7 +164,7 @@ export function computeCharacter(raw) {
   const conditions = (data.conditions || []).map((c) =>
     c.id === 4 ? `Épuisement ${c.level || 1}` : CONDITIONS_FR[c.id] || `État ${c.id}`
   );
-  // Noms attendus par l'extension « Condition Markers » (sans le niveau d'épuisement, qu'elle ne gère pas)
+  // Clés d'états pour les attachments posés sur le jeton (sans le niveau d'épuisement)
   const conditionKeys = [...new Set((data.conditions || []).map((c) => CONDITIONS_EN[c.id]).filter(Boolean))];
 
   const classText = classes
