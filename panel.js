@@ -1,10 +1,10 @@
 import { OBR, META, addTokenToScene, loadCharacter, getDdbItems, refreshAll, getSettings, saveSettings, fmt,
-  CONDITION_ASSETS, CONDITION_NAMES, chooseConditionAttachments } from "./common.js";
+  CONDITION_ASSETS, CONDITION_NAMES, chooseConditionAttachments, describeError } from "./common.js";
 import { parseCharacterId } from "./ddb.js";
 import { applyTheme } from "./theme.js";
 
 // À changer à chaque mise en ligne : permet de voir en bas du panneau si le navigateur a pris le nouveau code
-const BUILD = "2026-12-10c";
+const BUILD = "2026-12-10d";
 const $ = (id) => document.getElementById(id);
 const msg = (text, kind = "") => { $("msg").textContent = text; $("msg").className = `msg ${kind}`; };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -132,7 +132,7 @@ OBR.onReady(async () => {
         result = await chooseConditionAttachments();
       } catch (e) {
         console.error("[D&D Beyond Players] sélecteur :", e);
-        return condMsg(`Owlbear refuse d'ouvrir le sélecteur : ${e?.message || e}`, "err");
+        return condMsg(`Owlbear refuse d'ouvrir le sélecteur : ${describeError(e)}`, "err");
       }
       const { matched, ignored, total: n } = result;
       if (!matched.length && !ignored.length) return condMsg("Aucune image choisie.");

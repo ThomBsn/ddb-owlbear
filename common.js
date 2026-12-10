@@ -227,7 +227,23 @@ export function conditionForName(name) {
 /** Ouvre le sélecteur d'Owlbear sur les attachments ; mémorise ceux qui correspondent à un état.
  *  Renvoie { matched: [clés], ignored: [noms non reconnus] }. */
 export async function chooseConditionAttachments() {
-  const picked = await OBR.assets.downloadImages(true, "", "ATTACHMENT");
+  // Owlbear peut refuser certains paramètres : on essaie du plus précis au plus simple.
+  const attempts = [
+    () => OBR.assets.downloadImages(true, undefined, "ATTACHMENT"),
+    () => OBR.assets.downloadImages(true),
+    () => OBR.assets.downloadImages(),
+  ];
+  let picked;
+  const failures = [];
+  for (const attempt of attempts) {
+    try {
+      picked = await attempt();
+      break;
+    } catch (e) {
+      failures.push(describeError(e));
+    }
+  }
+  if (picked === undefined) throw new Error(failures.join(" | "));
   const current = (await OBR.room.getMetadata())[CONDITION_ASSETS] || {};
   const next = { ...current };
   const matched = [];
@@ -240,6 +256,15 @@ export async function chooseConditionAttachments() {
   }
   if (matched.length) await OBR.room.setMetadata({ [CONDITION_ASSETS]: next });
   return { matched, ignored, total: Object.keys(next).length };
+}
+
+/** Texte lisible pour une erreur d'Owlbear (souvent un objet, pas une Error). */
+export function describeError(e) {
+  if (!e) return "erreur inconnue";
+  if (typeof e === "string") return e;
+  const m = e.message || e.error?.message || e.error || e.name;
+  if (typeof m === "string") return m;
+  try { return JSON.stringify(e); } catch { return String(e); }
 }
 
 /** Taille d'une image posée, en cases de grille. */
