@@ -1,10 +1,10 @@
-import { OBR, META, addTokenToScene, loadCharacter, getDdbItems, refreshAll, getSettings, saveSettings, fmt,
+import { OBR, META, addTokenToScene, linkItems, loadCharacter, getDdbItems, refreshAll, getSettings, saveSettings, fmt,
   CONDITION_ASSETS, CONDITION_NAMES, chooseConditionAttachments, describeError } from "./common.js";
 import { parseCharacterId } from "./ddb.js";
 import { applyTheme } from "./theme.js";
 
 // À changer à chaque mise en ligne : permet de voir en bas du panneau si le navigateur a pris le nouveau code
-const BUILD = "2026-12-10d";
+const BUILD = "2026-12-10e";
 const $ = (id) => document.getElementById(id);
 const msg = (text, kind = "") => { $("msg").textContent = text; $("msg").className = `msg ${kind}`; };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -21,13 +21,34 @@ async function addFromLink() {
   try {
     if (!(await OBR.scene.isReady())) throw new Error("Ouvre d'abord une scène.");
     const c = await loadCharacter(id);
-    await addTokenToScene(c);
+    const { libraryError } = await addTokenToScene(c);
     $("link").value = "";
-    msg(`${c.name} ajouté à la carte.`, "ok");
+    if (libraryError) msg(`${c.name} ajouté à la carte, mais pas à tes personnages Owlbear : ${libraryError}`, "err");
+    else msg(`${c.name} ajouté à la carte.`, "ok");
   } catch (e) {
     msg(e.message, "err");
     // Problème de proxy : on déplie les réglages pour que le MJ le corrige
     if (/proxy/i.test(e.message) && !$("gm").hidden) $("gm").open = true;
+  }
+}
+
+/** Rattache la fiche au jeton sélectionné sur la carte (son image est conservée). */
+async function linkSelection() {
+  const id = parseCharacterId($("link").value);
+  if (!id) return msg("Colle un lien du type dndbeyond.com/characters/123456789", "err");
+  try {
+    if (!(await OBR.scene.isReady())) throw new Error("Ouvre d'abord une scène.");
+    const selection = (await OBR.player.getSelection()) || [];
+    const items = selection.length ? await OBR.scene.items.getItems(selection) : [];
+    const images = items.filter((it) => it.type === "IMAGE");
+    if (images.length !== 1) throw new Error("Sélectionne un seul jeton sur la carte, puis clique sur « Lier à la sélection ».");
+    msg("Récupération du perso…");
+    const c = await loadCharacter(id);
+    const warnings = await linkItems([images[0].id], c);
+    $("link").value = "";
+    msg(`Jeton lié à ${c.name}.${warnings.length ? " " + warnings.join(" ") : ""}`, warnings.length ? "err" : "ok");
+  } catch (e) {
+    msg(e.message, "err");
   }
 }
 
@@ -96,6 +117,7 @@ OBR.onReady(async () => {
   $("version").textContent = `version ${BUILD}`;
   await applyTheme();
   $("add").onclick = () => withBusy($("add"), addFromLink);
+  $("linkSel").onclick = () => withBusy($("linkSel"), linkSelection);
   $("link").addEventListener("keydown", (e) => e.key === "Enter" && $("add").click());
   $("refreshAll").onclick = () => withBusy($("refreshAll"), async () => {
     const { ok, errors, warnings } = await refreshAll();
@@ -116,6 +138,10 @@ OBR.onReady(async () => {
     $("autoLight").onchange = () => saveSettings({ autoLight: $("autoLight").checked });
     $("roundTokens").checked = s.roundTokens;
     $("roundTokens").onchange = () => saveSettings({ roundTokens: $("roundTokens").checked });
+    $("saveToLibrary").checked = s.saveToLibrary;
+    $("saveToLibrary").onchange = () => saveSettings({ saveToLibrary: $("saveToLibrary").checked });
+    $("autoLinkByName").checked = s.autoLinkByName;
+    $("autoLinkByName").onchange = () => saveSettings({ autoLinkByName: $("autoLinkByName").checked });
     const total = Object.keys(CONDITION_NAMES).length;
     const showConds = (meta) => {
       const n = Object.keys(meta[CONDITION_ASSETS] || {}).length;

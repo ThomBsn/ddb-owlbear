@@ -1,4 +1,4 @@
-import { OBR, ID, META, refreshAll, getSettings, getDdbItems } from "./common.js";
+import { OBR, ID, META, ROSTER, refreshAll, getSettings, getDdbItems, loadCharacter, linkItems, rosterMatch } from "./common.js";
 
 const linked = { key: ["metadata", META], value: undefined, operator: "!=" };
 const notLinked = { key: ["metadata", META], value: undefined };
@@ -41,6 +41,42 @@ OBR.onReady(async () => {
 
   // Synchro automatique des PV : un seul poste s'en charge (le MJ)
   if ((await OBR.player.getRole()) !== "GM") return;
+
+  // Liaison automatique : un jeton non lié qui porte le nom d'un perso connu de la room est relié à sa fiche
+  // (jeton posé depuis la bibliothèque d'Owlbear, copié d'une autre scène, ou image perso renommée).
+  const tried = new Set(); // une seule tentative par jeton, pour ne pas boucler sur une erreur
+  let queue = Promise.resolve();
+  const autoLink = (items) => {
+    queue = queue.then(async () => {
+      const s = await getSettings();
+      if (!s.autoLinkByName) return;
+      const roster = (await OBR.room.getMetadata())[ROSTER] || {};
+      if (!Object.keys(roster).length) return;
+      const byChar = new Map();
+      for (const it of items) {
+        if (it.type !== "IMAGE" || !["CHARACTER", "MOUNT"].includes(it.layer)) continue;
+        if (it.metadata[META] || tried.has(it.id)) continue;
+        const cid = rosterMatch(roster, it);
+        if (!cid) continue;
+        tried.add(it.id);
+        if (!byChar.has(cid)) byChar.set(cid, []);
+        byChar.get(cid).push(it.id);
+      }
+      for (const [cid, ids] of byChar) {
+        try {
+          const c = await loadCharacter(cid);
+          await linkItems(ids, c);
+          OBR.notification.show(`Jeton lié automatiquement à ${c.name}`, "SUCCESS");
+        } catch (e) {
+          console.error("[D&D Beyond Players] liaison auto :", e);
+        }
+      }
+    }).catch(() => {});
+  };
+  OBR.scene.items.onChange(autoLink);
+  const scanScene = async (ready) => { if (ready) autoLink(await OBR.scene.items.getItems()); };
+  OBR.scene.onReadyChange(scanScene);
+  scanScene(await OBR.scene.isReady());
   let running = false;
   const tick = async () => {
     if (running) return;

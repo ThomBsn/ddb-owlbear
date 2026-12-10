@@ -1,4 +1,4 @@
-import OBR, { buildImage } from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
+import OBR, { buildImage, buildImageUpload } from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
 import { computeCharacter, fetchCharacterJson } from "./ddb.js";
 
 export { OBR };
@@ -10,7 +10,11 @@ export const BUBBLES = "com.owlbear-rodeo-bubbles-extension/metadata";
 
 export async function getSettings() {
   const meta = await OBR.room.getMetadata();
-  return { proxyUrl: "", autoSync: true, syncSeconds: 30, autoLight: true, roundTokens: true, ...(meta[SETTINGS] || {}) };
+  return {
+    proxyUrl: "", autoSync: true, syncSeconds: 30, autoLight: true, roundTokens: true,
+    saveToLibrary: true, autoLinkByName: true,
+    ...(meta[SETTINGS] || {}),
+  };
 }
 
 export async function saveSettings(update) {
@@ -166,7 +170,77 @@ export async function addTokenToScene(c) {
   await OBR.scene.items.addItems([item]);
   await OBR.player.select([item.id]);
   await syncConditionMarkers([item.id], c).catch(() => {});
-  return item;
+  await rememberCharacter(c);
+
+  // Copie dans « mes personnages » d'Owlbear : réutilisable dans toute scène, image modifiable dans Owlbear
+  let libraryError = null;
+  if ((await getSettings()).saveToLibrary) {
+    try {
+      await saveToLibrary(c, url, cells);
+    } catch (e) {
+      console.error("[D&D Beyond Players] bibliothèque :", e);
+      libraryError = describeError(e);
+    }
+  }
+  return { item, libraryError };
+}
+
+// --- Persos connus de la room et liaison par nom --------------------------------------------------------
+// La room retient les persos D&D Beyond déjà ajoutés ou liés (id → nom). Un jeton qui porte le même nom
+// (posé depuis la bibliothèque, venu d'une autre scène, ou image personnelle renommée) est lié tout seul.
+export const ROSTER = `${ID}/roster`;
+const rosterName = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
+
+export async function rememberCharacter(c) {
+  const roster = { ...((await OBR.room.getMetadata())[ROSTER] || {}) };
+  if (roster[c.id]?.name === c.name) return;
+  roster[c.id] = { name: c.name };
+  await OBR.room.setMetadata({ [ROSTER]: roster });
+}
+
+/** Id du perso dont le nom correspond au jeton (nom de l'objet ou texte affiché), ou null. */
+export function rosterMatch(roster, item) {
+  const names = [item.name, item.text?.plainText].map(rosterName).filter(Boolean);
+  for (const [id, entry] of Object.entries(roster || {})) {
+    if (names.includes(rosterName(entry.name))) return id;
+  }
+  return null;
+}
+
+/** Lie des jetons existants (leur image est conservée) à un perso D&D Beyond. */
+export async function linkItems(itemIds, c) {
+  const warnings = (await applyToItems(itemIds, c)) || [];
+  await OBR.scene.items.updateItems(itemIds, (items) => { for (const it of items) it.name = c.name; });
+  await rememberCharacter(c);
+  return warnings;
+}
+
+/** Envoie l'image du jeton dans « mes personnages » d'Owlbear, convertie en PNG (format sûr pour Owlbear). */
+async function saveToLibrary(c, url, cells) {
+  const img = await new Promise((resolve, reject) => {
+    const i = new Image();
+    i.crossOrigin = "anonymous";
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error("image du jeton illisible"));
+    i.src = url;
+  });
+  const size = Math.min(512, Math.max(img.naturalWidth, img.naturalHeight) || 512);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  // Recadrage centré en carré, comme le jeton posé
+  const side = Math.min(img.naturalWidth, img.naturalHeight) || size;
+  ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+  const blob = await new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("conversion PNG impossible"))), "image/png")
+  );
+  const upload = buildImageUpload(blob)
+    .name(c.name)
+    .dpi(size / cells)
+    .plainText(c.name)
+    .textItemType("LABEL")
+    .build();
+  await OBR.assets.uploadImages([upload], "CHARACTER");
 }
 
 /** Met à jour les stats d'un ou plusieurs jetons déjà posés. */

@@ -13,7 +13,7 @@
   </div>
   <div id="msg" class="msg"></div>
   <script type="module">
-    import { OBR, loadCharacter, applyToItems } from "./common.js";
+    import { OBR, loadCharacter, linkItems } from "./common.js";
     import { parseCharacterId } from "./ddb.js";
     import { applyTheme } from "./theme.js";
     const $ = (id) => document.getElementById(id);
@@ -31,8 +31,7 @@
         msg("Récupération…");
         try {
           const c = await loadCharacter(id);
-          await applyToItems(sel, c);
-          await OBR.scene.items.updateItems(sel, (items) => { for (const it of items) it.name = c.name; });
+          await linkItems(sel, c);
           msg(`Lié à ${c.name}.`, "ok");
           OBR.notification.show(`Jeton lié à ${c.name}`, "SUCCESS");
         } catch (e) {

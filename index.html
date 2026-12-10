@@ -8,11 +8,12 @@
 <body>
   <h1>D&amp;D Beyond Players</h1>
 
-  <div class="row">
-    <input id="link" type="text" placeholder="Lien du perso D&D Beyond" autocomplete="off" />
-    <button id="add">Ajouter</button>
+  <input id="link" type="text" placeholder="Lien du perso D&D Beyond" autocomplete="off" />
+  <div class="row" style="margin-top:8px">
+    <button id="add" style="flex:1">Créer le jeton</button>
+    <button id="linkSel" class="ghost" style="flex:1">Lier à la sélection</button>
   </div>
-  <div class="hint">Le perso doit être en confidentialité « Public » sur D&amp;D Beyond. Le jeton apparaît au centre de ton écran.</div>
+  <div class="hint"><b>Créer</b> : jeton posé au centre de l'écran, avec l'avatar D&amp;D Beyond. <b>Lier</b> : garde ton propre jeton (sélectionne-le d'abord sur la carte) et y rattache la fiche. Le perso doit être « Public » sur D&amp;D Beyond.</div>
   <div id="msg" class="msg"></div>
 
   <h2 class="row" style="justify-content:space-between">
@@ -35,6 +36,10 @@
     <div class="hint">Rayon = vision dans le noir du perso, bord flou. Aucune lumière s'il n'en a pas. Nécessite l'extension Dynamic Fog.</div>
     <label class="check"><input id="roundTokens" type="checkbox" /> Jetons ronds</label>
     <div class="hint">Avatar découpé en disque par le proxy. Décoche si le jeton apparaît vide.</div>
+    <label class="check"><input id="saveToLibrary" type="checkbox" /> Ajouter aussi les nouveaux jetons à mes personnages Owlbear</label>
+    <div class="hint">Le perso apparaît dans ta bibliothèque (en bas d'Owlbear) : tu peux le poser dans d'autres scènes et changer son image.</div>
+    <label class="check"><input id="autoLinkByName" type="checkbox" /> Lier automatiquement les jetons du même nom</label>
+    <div class="hint">Un jeton qui porte le nom d'un perso déjà ajouté (bibliothèque, autre scène, image perso renommée) est relié à sa fiche.</div>
     <label style="display:block;margin-top:12px">Attachments d'états</label>
     <div class="row" style="margin-top:4px">
       <span id="condStatus" class="hint" style="flex:1;margin:0"></span>

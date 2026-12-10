@@ -10,7 +10,9 @@ Aucune installation de logiciel, aucune étape de build : ce sont des fichiers H
 
 | Où | Action |
 |---|---|
-| **Panneau « D&D Beyond »** (icône en haut à gauche dans Owlbear) | Colle le lien → **Ajouter**. Le jeton est posé au centre de l'écran, à la bonne taille (Petit, Moyen, Grand…). Le panneau liste les persos de la scène avec PV, CA, initiative et Perception passive. |
+| **Panneau « D&D Beyond »** (icône en haut à gauche dans Owlbear) | Colle le lien, puis **Créer le jeton** (posé au centre de l'écran, à la bonne taille, avec l'avatar D&D Beyond) ou **Lier à la sélection** (garde ton propre jeton, sélectionné sur la carte). Le panneau liste les persos de la scène avec PV, CA, initiative et Perception passive. |
+| **Bibliothèque Owlbear** | Un jeton créé est aussi ajouté à *mes personnages* d'Owlbear (en bas de l'écran) : tu peux le poser dans d'autres scènes et changer son image avec les outils d'Owlbear. Désactivable dans les réglages MJ. |
+| **Liaison automatique par nom** | La room retient les persos déjà ajoutés ou liés. Un jeton qui porte le même nom (posé depuis la bibliothèque, copié d'une autre scène, ou ton image renommée) est relié tout seul à la fiche. Désactivable dans les réglages MJ. |
 | **Clic droit sur un jeton lié** → *Fiche D&D Beyond* | Fiche compacte directement dans le menu. |
 | **Clic droit sur n'importe quel jeton** → *Lier à D&D Beyond* | Tu gardes ton propre visuel de jeton et tu y rattaches les stats. |
 | **Clic droit sur plusieurs jetons liés** → *Actualiser* | Recharge leurs stats d'un coup. |
