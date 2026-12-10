@@ -37,8 +37,8 @@ function render(c) {
   `;
   document.getElementById("refresh").onclick = async (e) => {
     e.target.disabled = true;
-    const { errors } = await refreshAll([itemId]);
-    if (errors.length) OBR.notification.show(errors[0], "ERROR");
+    const { errors, warnings } = await refreshAll([itemId]);
+    if (errors.length || warnings.length) OBR.notification.show(errors[0] || warnings[0], errors.length ? "ERROR" : "WARNING");
     e.target.disabled = false;
   };
 }

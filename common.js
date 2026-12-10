@@ -178,9 +178,13 @@ export async function applyToItems(itemIds, c) {
       it.metadata[META] = c;
     }
   });
+  // Les PV sont à jour même si les états échouent : on renvoie le problème au lieu de lever une erreur
   try {
-    await syncConditionMarkers(itemIds, c);
-  } catch { /* les PV sont à jour ; les états seront retentés à la prochaine synchro */ }
+    return await syncConditionMarkers(itemIds, c);
+  } catch (e) {
+    console.error("[D&D Beyond Players] états :", e);
+    return [`${c.name} : impossible de poser les états (${e?.message || e}).`];
+  }
 }
 
 // --- Attachments d'états (bibliothèque intégrée d'Owlbear) ----------------------------------------------
@@ -245,6 +249,11 @@ const cellsOf = (img) => (img.image.width / img.grid.dpi) * Math.abs(img.scale?.
 async function syncConditionMarkers(itemIds, c) {
   const assets = (await OBR.room.getMetadata())[CONDITION_ASSETS] || {};
   const wanted = (c.conditionKeys || []).filter((k) => assets[k]);
+  const warnings = [];
+  const unconfigured = (c.conditionKeys || []).filter((k) => !assets[k]);
+  if (unconfigured.length) {
+    warnings.push(`${c.name} : aucun attachment choisi pour ${unconfigured.join(", ")} (Réglages MJ → Attachments d'états).`);
+  }
   const tokens = await OBR.scene.items.getItems(itemIds);
   const ours = await OBR.scene.items.getItems((it) => it.attachedTo && itemIds.includes(it.attachedTo) && it.metadata[CONDITION_TAG]);
 
@@ -283,6 +292,7 @@ async function syncConditionMarkers(itemIds, c) {
   }
   if (toDelete.length) await OBR.scene.items.deleteItems(toDelete);
   if (toAdd.length) await OBR.scene.items.addItems(toAdd);
+  return warnings;
 }
 
 export async function getDdbItems() {
@@ -301,16 +311,17 @@ export async function refreshAll(onlyIds) {
   }
   let ok = 0;
   const errors = [];
+  const warnings = [];
   for (const [cid, ids] of byChar) {
     try {
       const c = await loadCharacter(cid);
-      await applyToItems(ids, c);
+      warnings.push(...((await applyToItems(ids, c)) || []));
       ok++;
     } catch (e) {
       errors.push(e.message);
     }
   }
-  return { ok, errors };
+  return { ok, errors, warnings };
 }
 
 export const fmt = (n) => (n >= 0 ? `+${n}` : `${n}`);

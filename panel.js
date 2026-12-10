@@ -82,8 +82,10 @@ $("list").addEventListener("click", async (e) => {
   }
   if (btn.dataset.act === "refresh") {
     await withBusy(btn, async () => {
-      const { errors } = await refreshAll(ids);
-      errors.length ? msg(errors[0], "err") : msg("Perso actualisé.", "ok");
+      const { errors, warnings } = await refreshAll(ids);
+      if (errors.length) msg(errors[0], "err");
+      else if (warnings.length) msg(`Perso actualisé. ${warnings.join(" ")}`, "err");
+      else msg("Perso actualisé.", "ok");
     });
   }
 });
@@ -93,8 +95,10 @@ OBR.onReady(async () => {
   $("add").onclick = () => withBusy($("add"), addFromLink);
   $("link").addEventListener("keydown", (e) => e.key === "Enter" && $("add").click());
   $("refreshAll").onclick = () => withBusy($("refreshAll"), async () => {
-    const { ok, errors } = await refreshAll();
-    errors.length ? msg(`${ok} perso(s) actualisé(s). Erreur : ${errors[0]}`, "err") : msg(`${ok} perso(s) actualisé(s).`, "ok");
+    const { ok, errors, warnings } = await refreshAll();
+    if (errors.length) msg(`${ok} perso(s) actualisé(s). Erreur : ${errors[0]}`, "err");
+    else if (warnings.length) msg(`${ok} perso(s) actualisé(s). ${warnings.join(" ")}`, "err");
+    else msg(`${ok} perso(s) actualisé(s).`, "ok");
   });
 
   if ((await OBR.player.getRole()) === "GM") {
