@@ -4,7 +4,7 @@ import { parseCharacterId } from "./ddb.js";
 import { applyTheme } from "./theme.js";
 
 // À changer à chaque mise en ligne : permet de voir en bas du panneau si le navigateur a pris le nouveau code
-const BUILD = "2026-12-10b";
+const BUILD = "2026-12-10c";
 const $ = (id) => document.getElementById(id);
 const msg = (text, kind = "") => { $("msg").textContent = text; $("msg").className = `msg ${kind}`; };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -123,22 +123,24 @@ OBR.onReady(async () => {
     };
     showConds(await OBR.room.getMetadata());
     OBR.room.onMetadataChange(showConds);
+    // Message affiché sous le bouton : celui du haut du panneau est hors de vue quand on a défilé jusqu'ici
+    const condMsg = (text, kind = "") => { $("condMsg").textContent = text; $("condMsg").className = `msg ${kind}`; };
     $("chooseConds").onclick = () => withBusy($("chooseConds"), async () => {
-      msg("Ouverture du sélecteur d'Owlbear…");
+      condMsg("Ouverture du sélecteur d'Owlbear…");
       let result;
       try {
         result = await chooseConditionAttachments();
       } catch (e) {
         console.error("[D&D Beyond Players] sélecteur :", e);
-        return msg(`Owlbear refuse d'ouvrir le sélecteur : ${e?.message || e}`, "err");
+        return condMsg(`Owlbear refuse d'ouvrir le sélecteur : ${e?.message || e}`, "err");
       }
       const { matched, ignored, total: n } = result;
-      if (!matched.length && !ignored.length) return msg("Aucune image choisie.");
+      if (!matched.length && !ignored.length) return condMsg("Aucune image choisie.");
       const missing = Object.keys(CONDITION_NAMES).length - n;
       let text = `${matched.length} état(s) reconnu(s).`;
       if (ignored.length) text += ` Ignoré(s) : ${ignored.join(", ")}.`;
       if (missing > 0) text += ` Il en manque ${missing}.`;
-      msg(text, matched.length ? "ok" : "err");
+      condMsg(text, matched.length ? "ok" : "err");
       if (matched.length) await refreshAll(); // pose tout de suite les états actuels
     });
   }
