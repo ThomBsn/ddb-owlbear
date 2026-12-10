@@ -165,6 +165,7 @@ export async function addTokenToScene(c) {
     .build();
   await OBR.scene.items.addItems([item]);
   await OBR.player.select([item.id]);
+  syncConditionMarkers([item.id], c).catch(() => {}); // sans attendre : jusqu'à 3 s si l'extension est absente
   return item;
 }
 
@@ -176,6 +177,65 @@ export async function applyToItems(itemIds, c) {
       writeTrackers(it, c, light); // avant d'écraser META : compare avec la synchro précédente
       it.metadata[META] = c;
     }
+  });
+  try {
+    await syncConditionMarkers(itemIds, c);
+  } catch { /* les PV sont à jour ; les marqueurs seront retentés à la prochaine synchro */ }
+}
+
+// --- Marqueurs d'états via l'extension « Condition Markers » (Keegan / Seamus Finlayson) -----------------
+// Elle expose une API par messages locaux : on lui demande d'ajouter / retirer un marqueur sur un jeton,
+// elle se charge de l'icône et de la placer autour du jeton.
+const CM_REQUEST = "keegan.dev.condition-markers/api.request";
+const CM_RESPONSE = "keegan.dev.condition-markers/api.response";
+const CM_TIMEOUT_MS = 3000;
+// Marqueurs posés par cette extension, mémorisés sur le jeton : on ne retire jamais un marqueur posé à la main.
+const MANAGED_MARKERS = `${ID}/condition-markers`;
+
+/** Envoie une requête à Condition Markers et attend sa réponse (null si l'extension ne répond pas). */
+function conditionMarkersRequest(action, tokenId, condition) {
+  return new Promise((resolve) => {
+    let off = () => {};
+    const timer = setTimeout(() => { off(); resolve(null); }, CM_TIMEOUT_MS);
+    off = OBR.broadcast.onMessage(CM_RESPONSE, (e) => {
+      const m = e.data;
+      if (m?.action !== action || m.data?.tokenId !== tokenId || m.data?.condition !== condition) return;
+      clearTimeout(timer);
+      off();
+      resolve(m);
+    });
+    OBR.broadcast.sendMessage(CM_REQUEST, { action, data: { tokenId, condition } }, { destination: "LOCAL" });
+  });
+}
+
+/** Aligne les marqueurs d'états des jetons sur les états de la fiche D&D Beyond. */
+async function syncConditionMarkers(itemIds, c) {
+  const wanted = c.conditionKeys || [];
+  const items = await OBR.scene.items.getItems(itemIds);
+  const managedAfter = new Map();
+  for (const it of items) {
+    const managed = new Set(it.metadata[MANAGED_MARKERS] || []);
+    const toAdd = wanted.filter((k) => !managed.has(k));
+    const toRemove = [...managed].filter((k) => !wanted.includes(k));
+    if (!toAdd.length && !toRemove.length) continue;
+    let unreachable = false;
+    // Une requête à la fois : Condition Markers replace tous les marqueurs du jeton après chaque ajout
+    for (const k of toAdd) {
+      const res = await conditionMarkersRequest("addCondition", it.id, k);
+      if (!res) { unreachable = true; break; } // extension absente : on réessaiera à la prochaine synchro
+      // « déjà présent » : posé à la main, on le prend en charge pour le retirer quand l'état disparaît
+      if (res.success || /already exists/i.test(res.message || "")) managed.add(k);
+    }
+    for (const k of unreachable ? [] : toRemove) {
+      const res = await conditionMarkersRequest("removeCondition", it.id, k);
+      if (!res) break;
+      managed.delete(k); // retiré, ou déjà supprimé à la main
+    }
+    managedAfter.set(it.id, [...managed]);
+  }
+  if (!managedAfter.size) return;
+  await OBR.scene.items.updateItems([...managedAfter.keys()], (list) => {
+    for (const it of list) it.metadata[MANAGED_MARKERS] = managedAfter.get(it.id);
   });
 }
 

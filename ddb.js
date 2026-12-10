@@ -17,6 +17,13 @@ const CONDITIONS_FR = {
   11: "Empoisonné", 12: "À terre", 13: "Entravé", 14: "Étourdi", 15: "Inconscient",
 };
 
+// États D&D Beyond (id) → noms des marqueurs de l'extension « Condition Markers »
+const CONDITIONS_EN = {
+  1: "Blinded", 2: "Charmed", 3: "Deafened", 4: "Exhausted", 5: "Frightened",
+  6: "Grappled", 7: "Incapacitated", 8: "Invisible", 9: "Paralyzed", 10: "Petrified",
+  11: "Poisoned", 12: "Prone", 13: "Restrained", 14: "Stunned", 15: "Unconscious",
+};
+
 /** Extrait l'ID numérique d'un lien D&D Beyond (ou d'un ID collé tel quel). */
 export function parseCharacterId(input) {
   if (!input) return null;
@@ -157,6 +164,8 @@ export function computeCharacter(raw) {
   const conditions = (data.conditions || []).map((c) =>
     c.id === 4 ? `Épuisement ${c.level || 1}` : CONDITIONS_FR[c.id] || `État ${c.id}`
   );
+  // Noms attendus par l'extension « Condition Markers » (sans le niveau d'épuisement, qu'elle ne gère pas)
+  const conditionKeys = [...new Set((data.conditions || []).map((c) => CONDITIONS_EN[c.id]).filter(Boolean))];
 
   const classText = classes
     .map((c) => `${c.definition?.name ?? "?"}${c.subclassDefinition?.name ? ` (${c.subclassDefinition.name})` : ""} ${c.level}`)
@@ -186,6 +195,7 @@ export function computeCharacter(raw) {
     passive,
     spellDCs,
     conditions,
+    conditionKeys,
     avatar,
     updatedAt: Date.now(),
   };
