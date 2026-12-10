@@ -3,6 +3,8 @@ import { OBR, META, addTokenToScene, loadCharacter, getDdbItems, refreshAll, get
 import { parseCharacterId } from "./ddb.js";
 import { applyTheme } from "./theme.js";
 
+// À changer à chaque mise en ligne : permet de voir en bas du panneau si le navigateur a pris le nouveau code
+const BUILD = "2026-12-10b";
 const $ = (id) => document.getElementById(id);
 const msg = (text, kind = "") => { $("msg").textContent = text; $("msg").className = `msg ${kind}`; };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -91,6 +93,7 @@ $("list").addEventListener("click", async (e) => {
 });
 
 OBR.onReady(async () => {
+  $("version").textContent = `version ${BUILD}`;
   await applyTheme();
   $("add").onclick = () => withBusy($("add"), addFromLink);
   $("link").addEventListener("keydown", (e) => e.key === "Enter" && $("add").click());
@@ -121,8 +124,16 @@ OBR.onReady(async () => {
     showConds(await OBR.room.getMetadata());
     OBR.room.onMetadataChange(showConds);
     $("chooseConds").onclick = () => withBusy($("chooseConds"), async () => {
-      const { matched, ignored, total: n } = await chooseConditionAttachments();
-      if (!matched.length && !ignored.length) return; // sélecteur fermé sans choix
+      msg("Ouverture du sélecteur d'Owlbear…");
+      let result;
+      try {
+        result = await chooseConditionAttachments();
+      } catch (e) {
+        console.error("[D&D Beyond Players] sélecteur :", e);
+        return msg(`Owlbear refuse d'ouvrir le sélecteur : ${e?.message || e}`, "err");
+      }
+      const { matched, ignored, total: n } = result;
+      if (!matched.length && !ignored.length) return msg("Aucune image choisie.");
       const missing = Object.keys(CONDITION_NAMES).length - n;
       let text = `${matched.length} état(s) reconnu(s).`;
       if (ignored.length) text += ` Ignoré(s) : ${ignored.join(", ")}.`;
